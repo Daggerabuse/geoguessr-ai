@@ -933,6 +933,9 @@ Regenerate from the repo (needs the local `runs/`):
 | V3 frozen, bal 500K | 3638 [3479, 3848] | 3582 [3433, 3798] | 4094 [4076, 4111] | 4044 [4026, 4062] |
 | **B, job 5: 500K** | **3618** [3466, 3850] | **3591** [3442, 3805] | **4117** [4099, 4135] | **4064** [4046, 4082] |
 | B − V3, 500K | −20 [−44, 22] | +9 [−23, 37] | +24 [8, 40] | +20 [4, 36] |
+| **B, job 6: 50K, seed 43** (descriptive) | **3202** [3027, 3420] | **3026** [2643, 3310] | **3503** [3480, 3525] | **3274** [3250, 3298] |
+| B − V3, 50K, seed 43 | −170 [−266, −124] | −190 [−237, −124] | −83 [−110, −55] | −173 [−230, −114] |
+| job 6 − job 4 (seed 43 − seed 42) | +4 [−7, 12] | −20 [−53, −3] | +3 [−7, 13] | −17 [−27, −7] |
 
 | StreetCLIP − L/14-336 gap | dev_unseen | dev_seen |
 |---|---|---|
@@ -943,6 +946,9 @@ Regenerate from the repo (needs the local `runs/`):
 | B, 500K | +27 [9, 60] | +53 [40, 66] |
 | **Δ = B gap − frozen gap, 500K** | **−28** [−48, 12] | **+3** [−12, 20] |
 | Δ(50K) − Δ(500K) | +24 [−88, 89] | +67 [42, 92] (sequence clusters) |
+| B, 50K, seed 43 | +176 [57, 440] | +228 [158, 299] |
+| Δ = B gap − frozen gap, 50K, seed 43 | +20 [−58, 64] | +89 [44, 135] |
+| gap, job 6 − job 4 | +24 [9, 52] | +19 [4, 34] |
 
 - Brackets are 95% paired cluster-bootstrap CIs, 10,000 resamples, seed 42, so V3's brackets differ
   by a few points from the 1,000-resample rows above. dev_unseen clusters by creator (408).
@@ -961,6 +967,22 @@ Regenerate from the repo (needs the local `runs/`):
   [−22, 46] at 500K.
 - N and repetition are confounded by design: both runs see the same number of images, so 50K sees
   each image about 10 times and 500K once.
+
+**Job 6, seed 43 at 50K** (added 2026-11-28; dev only; **descriptive**, never goes to test). Job
+4's setting with training seed 43: 537 min, exit 0, commit 9db076b, lr 3.33e-5, 499,968 images
+seen. It finished after the test pre-registration was committed (bf328eb, 2026-11-23).
+- Verified from `runs/v4_B_session5` with the same checks as jobs 4 and 5 (`v4_b_verify.py`, no
+  failures): `DONE`, hashes, commit, frozen V3 head, 96 LoRA tensors only, GPU parity, recomputed
+  GeoScores. Jobs 0–5 have unchanged `DONE` hashes.
+- The job 6 rows above come from `v4_b_dev_table.py`; both scripts now default to session 5.
+  Differences are paired per image. Clusters are as in the job 4 and 5 rows: creators throughout,
+  except the dev_seen score row (sequences).
+- **Seed-to-seed:** StreetCLIP +4 (dev_unseen) and +3 (dev_seen), intervals include zero;
+  L/14-336 −20 and −17, intervals exclude zero. The gap moves by +24 and +19.
+- These intervals cover the dev images only, for these two trained models. They are **not** an
+  interval for seed variance: two seeds give one difference per backbone.
+- Both seeds are well below frozen on both backbones and both splits. The gap change Δ is −5 and
+  +20 on dev_unseen (both include zero), +70 and +89 on dev_seen (both above zero).
 
 Job 4's per-epoch diagnostic (the same 2K dev_unseen images each time; **diagnostic only**, never
 used for selection, stopping or checkpoint choice; 154 creators, no per-epoch CI computed):

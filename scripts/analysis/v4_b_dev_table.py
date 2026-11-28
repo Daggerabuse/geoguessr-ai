@@ -3,7 +3,7 @@
 Paired cluster bootstrap on the same images: creators for dev_unseen; for dev_seen, sequences for
 the score rows and the N contrast, creators for the B - V3, gap and gap-change rows.
 
-  uv run python scripts/analysis/v4_b_dev_table.py [--runs runs/v4_B_session4/v4_runs]
+  uv run python scripts/analysis/v4_b_dev_table.py [--runs runs/v4_B_session5/v4_runs]
 """
 
 import argparse
@@ -21,6 +21,7 @@ R = Path(__file__).resolve().parents[2]
 JOB = {50_000: "k4_B_full_50k", 500_000: "k5_B_full_500k"}
 S, L = BB = ("streetclip", "clip_l14_336")
 NB, SEED = 10_000, 42
+SEED2 = "k6_B_full_50k_seed2"  # job 4 with training seed 43; descriptive only
 
 
 def scores(s: str, df: pd.DataFrame, runs: Path, v3: Path, ref: pd.DataFrame) -> pd.DataFrame:
@@ -35,6 +36,9 @@ def scores(s: str, df: pd.DataFrame, runs: Path, v3: Path, ref: pd.DataFrame) ->
             out["v3", b, n] = h.geoscore
             p = pd.read_csv(runs / f"{JOB[n]}_{b}" / "final" / f"{s}_predictions.csv", dtype={"id": str}).set_index("id")
             out["b", b, n] = 5000 * np.exp(-p.km / 1492.7)
+    for b in BB:
+        p = pd.read_csv(runs / f"{SEED2}_{b}" / "final" / f"{s}_predictions.csv", dtype={"id": str}).set_index("id")
+        out["b2", b, 50_000] = 5000 * np.exp(-p.km / 1492.7)
     x = pd.DataFrame(out).reindex(df["id"])
     assert x.notna().all().all()
     return x
@@ -59,7 +63,7 @@ def cell(v, cl, sign=False, level=95, bold=False) -> str:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--runs", type=Path, default=R / "runs/v4_B_session4/v4_runs")
+    ap.add_argument("--runs", type=Path, default=R / "runs/v4_B_session5/v4_runs")
     ap.add_argument("--bundle", type=Path, default=R / "runs/v4_inputs/v4_inputs")
     ap.add_argument("--v3", type=Path, default=R / "runs/phase3_final_dev/phase3_eval")
     a = ap.parse_args()
@@ -101,6 +105,17 @@ def main() -> None:
             p, q = se["b", b, n] - se["v3", b, n], un["b", b, n] - un["v3", b, n]
             lo, hi = np.percentile(boot(p, cc, 42) - boot(q, cu, 43), [2.5, 97.5])
             print(f"- {b}, {tag}: {num(p.mean() - q.mean(), True)} [{num(lo)}, {num(hi)}]")
+
+    n = 50_000
+    rows = [(f"B, job 6: {b}", un["b2", b, n], cu, se["b2", b, n], cq, False) for b in BB]
+    rows += [(f"B − V3, job 6: {b}", un["b2", b, n] - un["v3", b, n], cu, se["b2", b, n] - se["v3", b, n], cc, True) for b in BB]
+    rows += [(f"job 6 − job 4: {b}", un["b2", b, n] - un["b", b, n], cu, se["b2", b, n] - se["b", b, n], cc, True) for b in BB]
+    rows += [("gap, job 6", gap(un, "b2", n), cu, gap(se, "b2", n), cc, True),
+             ("Δ = gap − frozen gap, job 6", gap(un, "b2", n) - gap(un, "v3", n), cu, gap(se, "b2", n) - gap(se, "v3", n), cc, True),
+             ("gap, job 6 − job 4", gap(un, "b2", n) - gap(un, "b", n), cu, gap(se, "b2", n) - gap(se, "b", n), cc, True)]
+    print("\n| job 6 (50K, seed 43) | dev_unseen | dev_seen |\n|---|---|---|")
+    for name, p, cp, q, cl, sign in rows:
+        print(f"| {name} | {cell(p, cp, sign)} | {cell(q, cl, sign)} |")
 
     ids = dev_subset(dfs["dev"]["id"], 5000, 42)[:2000]
     x2 = un.loc[ids]
