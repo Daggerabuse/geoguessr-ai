@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/Daggerabuse/geoguessr-ai/actions/workflows/ci.yml/badge.svg)
 
-Where was a street photo taken? Three versions on [OpenStreetView-5M](https://huggingface.co/datasets/osv5m/osv5m), newest first.
+Where was a street photo taken? Four versions on [OpenStreetView-5M](https://huggingface.co/datasets/osv5m/osv5m), newest first.
 Each one reads its test split once, at the end.
 
 **Try it**
@@ -11,6 +11,8 @@ Each one reads its test split once, at the end.
 - **[Country demo](https://huggingface.co/spaces/Daggerabuse/geoguessr-ai) (V1):** runs in your browser,
   your photo is not uploaded; 101 MB first load.
 
+- **V4: fine-tuning.** Pre-registered. LoRA-adapted StreetCLIP vs L/14-336: is V3's kind of gap
+  kept? 500K: kept (with a caveat); 50K: inconclusive.
 - **V3: coordinates.** Pre-registered. Frozen StreetCLIP vs CLIP L/14-336 backbones, scored in
   GeoScore (km) on the official test set.
 - **V2: StreetCLIP vs its CLIP L/14-336 base, 216 countries.** Pre-registered. Country top-1 with
@@ -19,6 +21,56 @@ Each one reads its test split once, at the end.
   browser demo.
 
 - **Model:** https://huggingface.co/Daggerabuse/geoguessr-clip-vitb16
+
+## V4: is the StreetCLIP lead kept after fine-tuning? (OSV-5M test, pre-registered)
+
+**Question.** V3 compared frozen StreetCLIP and CLIP L/14-336 in GeoScore. V4 adapts both encoders
+with LoRA (r16, last 12 of 24 blocks; "recipe B": V3's cell head stays frozen) at bal 50K and 500K,
+and asks whether the gap (StreetCLIP − L/14-336) changes. Δ = fine-tuned gap − frozen gap, with the
+top-1 cell centroid (`cell_zeroshot`), on 210,122 test images. The margin for "kept" is 40 GeoScore.
+
+| N | Δ [95% CI] | Holm p, change | Holm p, \|Δ\| < 40 | Pre-registered outcome |
+|---|---|---|---|---|
+| 500K | −8.7 [−18.6, +1.2] | 0.17 | 0.0003 | **kept** (but see the sequence-cluster caveat below) |
+| 50K | +4.5 [−8.9, +18.2] | 0.52 | not in the primary family | **inconclusive** |
+
+**Caveat on 500K "kept":** with sequence clusters instead of creator clusters, the label would be
+*narrowed, within the margin* (change test Holm p 0.008 instead of 0.17). Creator clusters were
+pre-registered to decide; sequence clusters decide nothing.
+
+- "Kept" is the label for: the equivalence test (|Δ| < 40) is significant and the change test is not.
+  It does not show that Δ is zero.
+- At 50K the label *kept* was ruled out before test. The secondary equivalence test (S1, Holm p
+  0.0006) does not change that.
+
+**Exploratory (outside the pre-registration; no test, no verdict).** Fine-tuned (B) − V3 frozen test
+GeoScore of the top-1 cell, paired, with 95% creator-cluster bootstrap CIs:
+
+| | 50K | 500K |
+|---|---|---|
+| StreetCLIP | −25 [−46, −5] | +39 [+25, +53] |
+| L/14-336 | −30 [−51, −10] | +48 [+36, +60] |
+
+**Dev vs test at 50K (post-hoc).** dev_seen misled on the gap change (Δ = +70; test +5). dev_unseen
+(−5) was close to test, although its interval was too wide to settle anything. The fine-tuning cost
+was much smaller on test (25–30 GeoScore) than on dev_unseen (170–174) or dev_seen (86–156), so
+dev_unseen did not track test on that.
+
+**Recipe history.** Recipe A (head trained along with LoRA) scored below frozen on dev and never
+went to test. Recipe B was chosen after seeing that.
+
+**Limitations (main ones; all are in the results doc).**
+- V4 gaps are not comparable to V3's H1 (a different predictor).
+- The frozen side's test values were already published, so the contrasts are not blind on that side.
+- One training seed per model; the CIs cover images and creators, not seeds.
+- The lr is at the low edge of the grid.
+- N and repetition are confounded (50K sees each image about 10 times, 500K once).
+- The augmentation's effect is not separated from the adapter update.
+
+- Pre-registration: commit [`bf328eb`](https://github.com/Daggerabuse/geoguessr-ai/commit/bf328eb96d9765108b82915c0029a254eea9e22d),
+  [docs/V4_FEASIBILITY.md](docs/V4_FEASIBILITY.md), section 5d
+- Results, all tables, checks, dev next to test: [results/v4/V4_TEST_RESULTS.md](results/v4/V4_TEST_RESULTS.md)
+- Kaggle notebooks: [notebooks/](notebooks/)
 
 ## V3 (Phase 3): StreetCLIP vs CLIP L/14-336 in kilometres (OSV-5M test, pre-registered)
 

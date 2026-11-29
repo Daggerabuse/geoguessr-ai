@@ -1124,6 +1124,11 @@ notebook for the test session is not written yet.
 notebook. Device, batch and workers are recorded in `dev_check.json` and `test_row.json`. The kNN
 stays on NumPy/CPU at fp32, because that is V3's frozen numerical setting.
 
+**Outcome (test run 2026-11-28/29, commit bf328eb, pre-registration sha256 `e0fcbaf9…`):**
+500K **kept** (Δ = −8.7 [−18.6, +1.2]; P1 Holm p 0.17, P2 Holm p 0.0003; with sequence clusters,
+which decide nothing, the label would be *narrowed, within the margin*); 50K **inconclusive**
+(Δ = +4.5 [−8.9, +18.2]; P3 Holm p 0.52). Details: `results/v4/V4_TEST_RESULTS.md`.
+
 ## 6. Open risks
 
 - **B-S2 has no slack beyond the reserve.** r = 16.0 is only 0.2 img/s above the recomputed
