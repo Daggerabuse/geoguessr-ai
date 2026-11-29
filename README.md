@@ -20,9 +20,15 @@ Each one reads its test split once, at the end.
 - **V1: 33-country classification.** Zero-shot CLIP, linear probe and fine-tuning (LP-FT), with a
   browser demo.
 
-- **Model:** https://huggingface.co/Daggerabuse/geoguessr-clip-vitb16
+- **Models:** [Daggerabuse/geoguessr-clip-vitb16](https://huggingface.co/Daggerabuse/geoguessr-clip-vitb16) (V1),
+  [Daggerabuse/geoguessr-streetclip-geocells](https://huggingface.co/Daggerabuse/geoguessr-streetclip-geocells) (V3).
 
 ## V4: is the StreetCLIP lead kept after fine-tuning? (OSV-5M test, pre-registered)
+
+**In short:** at 500K fine-tuning improves both models by a similar amount (+39 StreetCLIP / +48
+L/14-336 GeoScore), so StreetCLIP's lead is kept (with the caveat below). At 50K it slightly hurts
+both (−25 / −30), and whether the lead is kept there is inconclusive. The per-model changes are
+exploratory; *kept* and *inconclusive* are the pre-registered labels.
 
 **Question.** V3 compared frozen StreetCLIP and CLIP L/14-336 in GeoScore. V4 adapts both encoders
 with LoRA (r16, last 12 of 24 blocks; "recipe B": V3's cell head stays frozen) at bal 50K and 500K,
@@ -66,6 +72,8 @@ went to test. Recipe B was chosen after seeing that.
 - The lr is at the low edge of the grid.
 - N and repetition are confounded (50K sees each image about 10 times, 500K once).
 - The augmentation's effect is not separated from the adapter update.
+- Only up to 500K of OSV-5M's ~4.9M training images were used (compute budget), so the result may
+  not hold at larger scale.
 
 - Pre-registration: commit [`bf328eb`](https://github.com/Daggerabuse/geoguessr-ai/commit/bf328eb96d9765108b82915c0029a254eea9e22d),
   [docs/V4_FEASIBILITY.md](docs/V4_FEASIBILITY.md), section 5d
@@ -128,7 +136,8 @@ paragraph):
   backbone.
 - There is one training-subset draw and one seed.
 - H1/H2 were not blind to V2's country results on the same test images.
-- Nothing here is about fine-tuned models or causes.
+- V3 covers frozen backbones only (for fine-tuning, see [V4](#v4-is-the-streetclip-lead-kept-after-fine-tuning-osv-5m-test-pre-registered)),
+  and nothing here is about causes.
 
 - Pre-registration: commit [`86d9f8b`](https://github.com/Daggerabuse/geoguessr-ai/commit/86d9f8b328b0bf93f626d0dea0b17bb04c46f540),
   [docs/V2_PIPELINE.md](docs/V2_PIPELINE.md#phase-3-pre-registration-coordinates-on-the-official-test-split)
@@ -218,7 +227,7 @@ Neighbouring N differ by up to 1.6 pt, several times the bootstrap CI half-width
 ### Post-hoc checks (not pre-registered; they do not replace the result above)
 `scripts/analysis/phase1_posthoc.py`, tables `results/v2/phase1_posthoc_*.csv`; computed from the saved per-image test hits, no test image or distance read.
 - **Creator-clustered CIs.** Test errors are correlated within creators, but the pre-registered bootstrap resamples sequences. Resampling creators instead (10,000 resamples, Holm over the 12): all six H1 stay supported (adjusted p = 0.0012, CIs about 2–3× wider), H2 kNN/bal stays (+1.33, CI 0.77–1.90, p = 0.0012), H2 kNN/nat stays marginally (+0.53, CI 0.13–0.93, p = 0.019), **H2 zero-shot/nat is no longer supported** (+0.37, CI −0.12 to 0.87, p = 0.29).
-- **Matched k for kNN.** Using one k per ordering × N for both backbones (highest pair-average dev_seen top-1) gives k = 10 everywhere, which both backbones already used except L/14 at nat 200K (k = 5). That cell's dev_seen gap barely moves (0.88 → 0.89 pt, L/14 scores 82.01 vs 82.00 at k = 5 vs 10), so on dev k does not explain the kNN/nat 200K dip. The matched test gap needs the embeddings (a CPU run of the script on Kaggle with `--data --emb-root --test-emb-root`) and is **still pending**. The probe dips would need matched learning rates, i.e. retraining (GPU), and were not checked.
+- **Matched k for kNN.** Using one k per ordering × N for both backbones (highest pair-average dev_seen top-1) gives k = 10 everywhere, which both backbones already used except L/14 at nat 200K (k = 5). That cell's dev_seen gap barely moves (0.88 → 0.89 pt, L/14 scores 82.01 vs 82.00 at k = 5 vs 10), so on dev k does not explain the kNN/nat 200K dip. On test, matching k raises that cell's gap from 1.02 to 1.56 pt (post-hoc; CPU recompute, `results/v2/phase1_posthoc_matched_k.csv`), close to its 100K and 500K neighbours (1.72 and 1.59), so unlike on dev, k accounts for much of the test dip. The probe dips would need matched learning rates, i.e. retraining (GPU), and were not checked.
 - **N-equivalence.** The N at which L/14-336 reaches StreetCLIP's 50K test top-1 (piecewise log-linear interpolation over the 4 N; 95% interval over sequence / creator resamples, 2,000 each), all inside the measured range:
 
 | | N for L/14 to match StreetCLIP @ 50K | × 50K | sequence CI | creator CI |
@@ -240,7 +249,7 @@ Neighbouring N differ by up to 1.6 pt, several times the bootstrap CI half-width
 - **Backbone scale:** CLIP B/16 is 13–17 pt behind L/14 on test at every N.
 - **Test is harder than dev** (≈17 pt below `dev_seen`, same backbone ranking). The country mix explains ~4–5 pt; most of the rest is concentrated in a few mid-sized countries whose test images come from a few dominant creators (one creator holds 22–34% of each such country's test images), and in long test sequences that dev never contains.
 - **The StreetCLIP advantage replicates on test and tends to be larger there** (same sign in 24/24 cells; the test gap exceeds the dev_seen gap in 22/24, by +0.55 pt on average).
-- **`bal` vs `nat`:** balanced sampling costs 4–17 pt on head countries but gains 12–22 pt in fixed-class macro accuracy, at roughly equal overall top-1 for the probes.
+- **`bal` vs `nat`** (StreetCLIP and L/14-336, without B/16; all classifiers and N): balanced sampling costs 4–17 pt on head countries but gains 11–23 pt in fixed-class macro accuracy, at roughly equal overall top-1 for the probes.
 
 ### A methodological check that mattered
 In the first analysis run the probe learning-rate grid was binding (3e-3, the top value, was chosen in 43/48 cells), and the probe gaps at 500K looked small (+0.08 to +0.46 pt on dev_seen; not significant on dev_unseen for the balanced probes). Widening the grid to 3e-2 raised the balanced-probe gaps at 500K to about +0.8 pt on dev_seen. A second, final extension to 1e-1 — made under a stopping rule declared beforehand — changed dev_seen top-1 by at most 0.48 pt and the gaps barely. Without the grid-edge check, the probe results would have understated StreetCLIP's advantage.
@@ -537,9 +546,13 @@ GeoGuessr is one of my hobbies. Watching pro players name a country in under hal
 
 ## Future work
 
-- Split val by creator (not only by sequence) to reduce the val-test gap.
-- Linear probe on StreetCLIP.
-- More images per country.
+Open questions:
+
+- **Scale:** do the gaps hold beyond 500K training images (2M–5M)?
+- **Seeds:** several training seeds per model, so that intervals also cover training variance.
+- **Full fine-tuning vs LoRA:** V4 adapts only the last 12 of 24 blocks.
+- **Blind analysis of both sides:** V3's frozen test values were public before V4's test.
+- **A faster demo:** WebGPU instead of single-threaded WASM.
 
 ## License
 
@@ -548,11 +561,12 @@ GeoGuessr is one of my hobbies. Watching pro players name a country in under hal
   Astruc et al., "OpenStreetView-5M: The Many Roads to Global Visual Geolocation", CVPR 2024.
 - Models: [openai/clip-vit-large-patch14](https://huggingface.co/openai/clip-vit-large-patch14),
   [openai/clip-vit-base-patch16](https://huggingface.co/openai/clip-vit-base-patch16),
+  [openai/clip-vit-large-patch14-336](https://huggingface.co/openai/clip-vit-large-patch14-336) (V2–V4),
   [geolocal/StreetCLIP](https://huggingface.co/geolocal/StreetCLIP) (**CC BY-NC 4.0**, no commercial use).
 
 ## How I built this
 
-I built this project with Claude Code as a pair programmer: it handled much of the implementation and suggested standard techniques from the fine-tuning literature (LP-FT, a head initialised from text embeddings, Wilson intervals). My part was the project itself:
+I built this project with Claude Code as a pair programmer (OpenAI Codex was used only as an independent code reviewer). Claude Code handled much of the implementation and suggested standard techniques from the fine-tuning literature (LP-FT, a head initialised from text embeddings, Wilson intervals). My part was the project itself:
 
 - **Scope and setup:** I chose 33 countries, built the data pipeline on Kaggle's free GPUs, and ran every experiment there.
 - **Experiment design:** I set the order (zero-shot baselines, then a linear probe, then full fine-tuning on the same backbone) so that each step's gain could be measured on its own.
@@ -560,11 +574,22 @@ I built this project with Claude Code as a pair programmer: it handled much of t
   - no horizontal flip, because driving side is a real cue;
   - the test split is used once, after training;
   - every number in this README comes from `results/`.
-- **Review:** I read the code before each commit and kept the AI to fixed rules in a `CLAUDE.md` file: no commits on its own, seeds everywhere, ask before changing behaviour.
+- **Review:** I read the code before each commit and kept the AI to written rules in a local instructions file: no commits on its own, seeds everywhere, ask before changing behaviour.
 - **Interpretation:** I report "on par" with StreetCLIP rather than "beats", and list the limitations above.
 
 Things that went wrong and what they taught me:
 
 - A Kaggle "Quick Save" created an empty notebook version, and my training notebook silently read from it. Now I pin dataset versions.
 - A newer `transformers` release changed what CLIP's feature functions return and broke the baseline. That is why library versions are now logged in `run_config.json`.
-- My validation split came from the same pool as training, so validation looked about 8 points better than test. I report test numbers only, and a split by photographer is the first item in future work.
+- My validation split came from the same pool as training, so validation looked about 8 points better than test. I report test numbers only; from V2 on, one dev split (`dev_unseen`) is split by photographer.
+
+V2–V4 added stricter rules:
+
+- **Pre-registration before every test:** hypotheses and frozen settings were committed before the test images of that version were read (V2 `configs/phase1_final.json`, V3 commit `86d9f8b`, V4 commit `bf328eb`). This is self-discipline backed by git timestamps, not proof.
+- **Independent review (v2.1):** after V2's test, OpenAI Codex, a separate AI and not a person, reviewed the work independently, which led to narrower claims, creator-clustered intervals and an N-equivalence analysis. With creator clusters, one of the supported hypotheses (H2, zero-shot probe, `nat`) no longer holds.
+- **A locked test stage (V4):** the test code refuses to run unless the pre-registration is committed, unmodified and matches its sha256, and each model reproduces its dev predictions before the test split is read.
+
+Two lessons from V4:
+
+- Recipe A (head trained along with LoRA) scored below frozen on dev, so it never went to test. Recipe B was chosen after seeing that, and is reported as such.
+- At 50K, `dev_seen` suggested that the gap widens with fine-tuning (Δ = +70, interval excluding zero). Test did not confirm it (Δ = +4.5, inconclusive).
