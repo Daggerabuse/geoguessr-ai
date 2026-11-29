@@ -70,7 +70,7 @@ went to test. Recipe B was chosen after seeing that.
 - Pre-registration: commit [`bf328eb`](https://github.com/Daggerabuse/geoguessr-ai/commit/bf328eb96d9765108b82915c0029a254eea9e22d),
   [docs/V4_FEASIBILITY.md](docs/V4_FEASIBILITY.md), section 5d
 - Results, all tables, checks, dev next to test: [results/v4/V4_TEST_RESULTS.md](results/v4/V4_TEST_RESULTS.md)
-- Kaggle notebooks: [notebooks/](notebooks/)
+- Kaggle notebooks: [notebooks/](notebooks/); the test pass is [public on Kaggle](https://www.kaggle.com/code/daggerabuse/geoguessr-ai-v4-pre-registered-test-pass)
 
 ## V3 (Phase 3): StreetCLIP vs CLIP L/14-336 in kilometres (OSV-5M test, pre-registered)
 

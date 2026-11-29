@@ -16,3 +16,14 @@ Copies without outputs; the HF token is read from a Kaggle secret.
 | 5 | `6` | 9db076b |
 
 The inputs bundle and the balanced archive were built by other notebooks, not stored here.
+
+The test pass is public on Kaggle: <https://www.kaggle.com/code/daggerabuse/geoguessr-ai-v4-pre-registered-test-pass>
+
+The Kaggle notebooks were renamed after the runs, so the names inside these copies (such as
+`INPUTS_NAME`, the input mount of the bundle) are the old ones:
+
+| old slug | notebook |
+|---|---|
+| `notebooka0a1e1cd8b` | the test pass |
+| `notebook8c927d8f13` | the inputs bundle |
+| `notebook667fb32829` and its forks | the training jobs |

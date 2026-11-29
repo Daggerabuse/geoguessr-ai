@@ -10,6 +10,7 @@ adjusted for multiplicity. Sequence-cluster p-values are a sensitivity column an
 - `configs/v4_test_prereg.json`, sha256 `e0fcbaf9397998b18767559a284e527f1043f7c31ea5097efbcd5262f21449cd`
 - Commit `bf328eb96d9765108b82915c0029a254eea9e22d`; training commit `9db076b5f9aeb126b920dafae83dfe1483c054a1`
 - First test session started 2026-11-28T21:47:51Z
+- Kaggle notebook of the test pass: <https://www.kaggle.com/code/daggerabuse/geoguessr-ai-v4-pre-registered-test-pass>
 
 ## Outcomes
 
