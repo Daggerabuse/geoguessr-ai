@@ -44,6 +44,17 @@ build-backend = "uv_build"
 [tool.ruff]
 # app/ is the Gradio Space; its local `inference` module is first-party
 src = ["src", "app"]
+# frozen copies of what ran on Kaggle
+extend-exclude = ["notebooks"]
+
+# V4 code is frozen at the pre-registered commit; ignored here instead of edited
+[tool.ruff.lint.per-file-ignores]
+"src/geoguessr_ai/v4_test.py" = ["ISC004"]
+"src/geoguessr_ai/v4_inputs.py" = ["RUF059"]
+"src/geoguessr_ai/v4_train.py" = ["PLE0303", "RUF059"]
+"scripts/analysis/v4_b_dev_table.py" = ["PLC0206"]
+"scripts/analysis/v4_b_verify.py" = ["PLC0206"]
+"tests/test_v4_train.py" = ["SIM117"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

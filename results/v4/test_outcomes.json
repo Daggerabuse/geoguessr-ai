@@ -1,0 +1,8 @@
+{
+  "outcomes": {
+    "500K": "kept",
+    "50K": "inconclusive"
+  },
+  "prereg_sha256": "e0fcbaf9397998b18767559a284e527f1043f7c31ea5097efbcd5262f21449cd",
+  "code_commit": "bf328eb96d9765108b82915c0029a254eea9e22d"
+}
